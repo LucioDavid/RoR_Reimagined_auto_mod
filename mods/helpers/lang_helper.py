@@ -1,8 +1,12 @@
 def language_dll_creation_id(language_dll_name_id: int):
+    if language_dll_name_id == 0:
+        return 0
     return language_dll_name_id + 1000
 
 
 def language_dll_help_id(language_dll_name_id: int):
+    if language_dll_name_id == 0:
+        return 0
     return language_dll_name_id + 21000
 
 

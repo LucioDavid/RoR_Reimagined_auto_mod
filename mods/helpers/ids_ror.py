@@ -6,11 +6,73 @@ AGE_ID_IRON = 4
 BUILDING_ARCHERY_RANGE = 87
 BUILDING_BARRACKS = 12
 
+CIV_TECH_TREE_TO_DATA_NAME = {
+    "ASSYRIANS": "Assyrian",
+    "BABYLONIANS": "Babylonian",
+    "CARTHAGIANS": "Carthage",
+    "CHOSON": "Choson",
+    "EGYPTIANS": "Egyptian",
+    "GREEKS": "Greek",
+    "HITTITES": "Hittite",
+    "MACEDONIANS": "Macedonian",
+    "MINOANS": "Minoan",
+    "PALMYRANS": "Palmyra",
+    "PERSIANS": "Persian",
+    "PHOENICIANS": "Phoenician",
+    "ROMANS": "Roman",
+    "SHANG": "Shang",
+    "SUMERIANS": "Sumerian",
+    "LACVIET": "Lac Viet",
+    "YAMATO": "Yamato",
+}
+
+CIV_FUTURAVAILABLEUNITS_TO_DATA_NAME = {
+    "Assyrian": "Assyrian",
+    "Babylonian": "Babylonian",
+    "Carthaginian": "Carthage",
+    "Choson": "Choson",
+    "Egyptian": "Egyptian",
+    "Greek": "Greek",
+    "Hittite": "Hittite",
+    "Macedonian": "Macedonian",
+    "Minoan": "Minoan",
+    "Palmyran": "Palmyra",
+    "Persian": "Persian",
+    "Phoenician": "Phoenician",
+    "Roman": "Roman",
+    "Shang": "Shang",
+    "Sumerian": "Sumerian",
+    "LacViet": "Lac Viet",
+    "Yamato": "Yamato",
+}
+
+CIVS_TECH_TREES_EFFECTS = {
+    "Assyrian": 81,
+    "Babylonian": 82,
+    "Carthage": 205,
+    "Choson": 91,
+    "Egyptian": 83,
+    "Greek": 84,
+    "Hittite": 85,
+    "Macedonian": 206,
+    "Minoan": 86,
+    "Palmyra": 207,
+    "Persian": 87,
+    "Phoenician": 88,
+    "Roman": 208,
+    "Shang": 89,
+    "Sumerian": 90,
+    "Lac Viet": 199,
+    "Yamato": 92,
+    "Full Tech Tree": 210,
+}
+
 EFFECT_COMPOSITE_BOW = 57
 EFFECT_IMPROVED_BOW = 56
 
 TYPE_ENABLE_UNIT = 2
 TYPE_UPGRADE_UNIT = 3
+TYPE_DISABLE_TECH = 102
 
 HOTKEY_GROUP_ARCHERY_RANGE = 7
 HOTKEY_GROUP_BARRACKS = 6

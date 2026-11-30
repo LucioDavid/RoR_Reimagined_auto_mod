@@ -129,7 +129,7 @@ def modify_composite_bowman(data: DatFile):
     logger.debug("Making Composite Bow upgrade Bowman into Composite Bowman")
     composite_bow_effect = data.effects[EFFECT_COMPOSITE_BOW]
     composite_bow_effect.effect_commands.append(
-        EffectCommand(type=3, a=UNIT_BOWMAN, b=UNIT_COMPOSITE_BOWMAN, c=-1, d=0.0)
+        EffectCommand(type=TYPE_UPGRADE_UNIT, a=UNIT_BOWMAN, b=UNIT_COMPOSITE_BOWMAN, c=-1, d=0.0)
     )
 
 
