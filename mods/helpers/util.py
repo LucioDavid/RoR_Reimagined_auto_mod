@@ -21,6 +21,7 @@ from mods.helpers.ids_ror import (
     CIVS_TECH_TREES_EFFECTS,
     TYPE_DISABLE_TECH,
     TYPE_ENABLE_UNIT,
+    TYPE_UPGRADE_UNIT,
     WWISE_SELECTION_SOUND_ID_ROR,
     WWISE_SOUND_ID_DEATH_ROR,
     WWISE_TRAIN_SOUND_ID_ROR,
@@ -30,6 +31,7 @@ from mods.helpers.lang_helper import (
     language_dll_creation_id,
     language_dll_help_id,
     language_help_string_id,
+    language_name_string_id_tech,
     language_name_string_id_unit,
 )
 
@@ -97,7 +99,7 @@ def add_unit_from_aoe2(
     required_age: int,
     reference_civ_id: int,
     reference_unit_id: int,
-    reference_tech_id: int | None,
+    reference_tech_icon_id: int | None,
     language_dll_name: int,
     language_dll_help: str,
     language_name_string: str,
@@ -105,6 +107,7 @@ def add_unit_from_aoe2(
     train_location_button_id: int,
     is_unit_upgrade: bool,
     parent_is_unit_upgrade: bool,
+    parent_id: int | None,
     unit_line_index: int,
     tech_effect_commands: list[dict],
     tech_required_tech_1: int,
@@ -176,6 +179,8 @@ def add_unit_from_aoe2(
         if new_command["type"] == TYPE_ENABLE_UNIT:
             new_command["a"] = new_unit_id
             new_command["b"] = 1
+        elif new_command["type"] == TYPE_UPGRADE_UNIT:
+            new_command["b"] = new_unit_id
         new_effect_commands.append(
             EffectCommand(type=new_command["type"], a=new_command["a"], b=new_command["b"], c=-1, d=0.0)
         )
@@ -195,11 +200,10 @@ def add_unit_from_aoe2(
             tech_language_dll_description_text
         )
         ror_modded_strings_en[f"{language_dll_help_id(tech_language_dll_name_id)}"] = tech_language_dll_help_text
-        # ror_modded_strings_en[f"{language_name_string_id_unit(tech_language_dll_name_id)}"] = language_name_string
+        ror_modded_strings_en[f"{language_name_string_id_tech(tech_language_dll_name_id)}"] = language_name_string
 
     new_tech_icon_id = 0
-    if reference_tech_id is not None:
-        reference_tech_icon_id = aoe2_data.techs[reference_tech_id].icon_id
+    if reference_tech_icon_id is not None:
         logger.debug(f"Adding {reference_tech_icon_id} tech icon from AoE2")
         new_tech_icon_id = len(ror_icons["Techs"])
         ror_icons["Techs"][f"{new_tech_icon_id}"] = aoe2_icons["Techs"][f"{reference_tech_icon_id}"]
@@ -265,26 +269,30 @@ def add_unit_from_aoe2(
 
     logger.debug(f"Adding {new_unit_name} to tech tree view of all civs")
     for key, civ in civ_tech_trees.items():
-        civ["civ_techs_units"].append(
-            {
-                "Name": f"{new_unit_name}",
-                "Node Type": "UnitUpgrade" if is_unit_upgrade else "Unit",
-                "Link Node Type": "UnitUpgrade" if parent_is_unit_upgrade else "BuildingTech",
-                "Draw Node Type": "UnitTech",
-                "Use Type": "Unit",
-                "Node Status": (
-                    "NotAvailable"
-                    if unit_line_disabled[CIV_TECH_TREE_TO_DATA_NAME[key]][unit_line_index] == 1
-                    else "ResearchedCompleted"
-                ),
-                "Name String ID": language_name_string_id_unit(language_dll_name),
-                "Age ID": required_age,
-                "Building ID": train_location_unit_id,
-                "Help String ID": language_help_string_id(language_dll_name),
-                "Node ID": new_unit_id,
-                "Picture Index": new_unit.icon_id,
-            }
-        )
+        tech_tree_block = {
+            "Name": f"{new_unit_name}",
+            "Node Type": "UnitUpgrade" if is_unit_upgrade else "Unit",
+            "Link Node Type": (
+                "UnitUpgrade" if parent_is_unit_upgrade else "Unit" if not parent_is_unit_upgrade else "BuildingTech"
+            ),
+            "Draw Node Type": "UnitTech",
+            "Use Type": "Unit",
+            "Node Status": (
+                "NotAvailable"
+                if unit_line_disabled[CIV_TECH_TREE_TO_DATA_NAME[key]][unit_line_index] == 1
+                else "ResearchedCompleted"
+            ),
+            "Name String ID": language_name_string_id_unit(language_dll_name),
+            "Age ID": required_age,
+            "Building ID": train_location_unit_id,
+            "Help String ID": language_help_string_id(language_dll_name),
+            "Node ID": new_unit_id,
+            "Picture Index": new_unit.icon_id,
+        }
+        if is_unit_upgrade:
+            tech_tree_block["Link ID"] = parent_id
+            tech_tree_block["Trigger Tech ID"] = new_tech_id
+        civ["civ_techs_units"].append(tech_tree_block)
 
     new_units[new_unit_name] = new_unit_id
     new_techs[tech_name] = new_tech_id
@@ -294,12 +302,13 @@ def add_to_futuraveilableunits(
     futuravailableunits: dict,
     unit_line_disabled: dict,
     unit_line_index: int,
-    new_unit_id: int,
-    new_unit_name: str,
+    new_unit_or_tech_id: int,
+    new_unit_or_tech_name: str,
     required_age: int,
     train_location_unit_id: int,
+    is_tech=False,
 ):
-    logger.debug(f"Adding {new_unit_name} futuravailableunits of all civs")
+    logger.debug(f"Adding {new_unit_or_tech_name} futuravailableunits of all civs")
     for civ_name, civ in futuravailableunits.items():
         if civ_name == "FullTechCiv":
             continue
@@ -310,9 +319,18 @@ def add_to_futuraveilableunits(
         if building is None:
             continue
 
-        units = building.get("Units")
-        if (
-            units is not None
-            and unit_line_disabled[CIV_FUTURAVAILABLEUNITS_TO_DATA_NAME[civ_name]][unit_line_index] != 1
-        ):
-            units.append({"ID": new_unit_id, "Name": new_unit_name, "RequiredAge": required_age})
+        if is_tech:
+            techs = building.get("Techs")
+            if (
+                techs is not None
+                and unit_line_disabled[CIV_FUTURAVAILABLEUNITS_TO_DATA_NAME[civ_name]][unit_line_index] != 1
+            ):
+                techs.append({"ID": new_unit_or_tech_id, "Name": new_unit_or_tech_name, "RequiredAge": required_age})
+
+        else:
+            units = building.get("Units")
+            if (
+                units is not None
+                and unit_line_disabled[CIV_FUTURAVAILABLEUNITS_TO_DATA_NAME[civ_name]][unit_line_index] != 1
+            ):
+                units.append({"ID": new_unit_or_tech_id, "Name": new_unit_or_tech_name, "RequiredAge": required_age})
