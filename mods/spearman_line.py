@@ -5,12 +5,21 @@ from genieutils.effect import EffectCommand, Effect
 from genieutils.tech import ResearchLocation, ResearchResourceCost, Tech
 from genieutils.unit import TrainLocation
 
-from mods.helpers.ids_aoe2 import ACHAEMENIDS_CIV_ID, TECH_ICON_ID_PIKEMAN_ANTIQUITY, UNIT_PIKEMAN, UNIT_SPEARMAN
+from mods.helpers.ids_aoe2 import (
+    ACHAEMENIDS_CIV_ID,
+    TECH_ICON_ID_HALBERDIER_ANTIQUITY,
+    TECH_ICON_ID_PIKEMAN_ANTIQUITY,
+    UNIT_HALBERDIER,
+    UNIT_PIKEMAN,
+    UNIT_SPEARMAN,
+)
 from mods.helpers.ids_ror import (
     AGE_ID_BRONZE,
+    AGE_ID_IRON,
     AGE_ID_TOOL,
     BUILDING_BARRACKS,
     HOTKEY_GROUP_BARRACKS,
+    LANGUAGE_DLL_NAME_TECH_ELITE_GUARDSMAN,
     LANGUAGE_DLL_NAME_TECH_GUARDSMAN,
     LANGUAGE_DLL_NAME_UNIT_ELITE_GUARDSMAN,
     LANGUAGE_DLL_NAME_UNIT_GUARDSMAN,
@@ -18,6 +27,7 @@ from mods.helpers.ids_ror import (
     STRING_HOTKEY_SPEARMAN_TRAIN,
     STRING_HOTKEY_SPEARMAN_UPGRADES,
     TECH_BRONZE_AGE,
+    TECH_IRON_AGE,
     TECH_TOOL_AGE,
     TYPE_ENABLE_UNIT,
     TYPE_FOOD,
@@ -138,6 +148,7 @@ def add_guardsman(
         string_hotkey_text="Tech: Guardsman, Elite Guardsman",
         string_index_list=[
             id_for_string_index_list(LANGUAGE_DLL_NAME_TECH_GUARDSMAN),
+            id_for_string_index_list(LANGUAGE_DLL_NAME_TECH_ELITE_GUARDSMAN),
         ],
         data_name="BARRACKS_SPEARMAN_UPGRADES",
         key_definitive="F",
@@ -193,8 +204,6 @@ def add_guardsman(
         tech_language_dll_name_id=LANGUAGE_DLL_NAME_TECH_GUARDSMAN,
     )
 
-    # TODO: Corrigir language_dll_description da Tech Guardsman. Está vindo como "#define"
-
     add_to_futuraveilableunits(
         futuravailableunits,
         unit_line_disabled,
@@ -215,9 +224,73 @@ def add_elite_guardsman(
     futuravailableunits: dict,
     aoe2_strings_en: dict,
     ror_modded_strings_en: dict,
+    new_units: dict,
+    new_techs: dict,
+    aoe2_icons: dict,
+    ror_icons: dict,
+    unit_line_disabled: dict,
 ):
     logger.debug("Adding Elite Guardsman to all civs")
-    pass
+    add_unit_from_aoe2(
+        aoe2_data,
+        ror_data,
+        civ_tech_trees,
+        ror_modded_strings_en,
+        new_units,
+        new_techs,
+        aoe2_icons,
+        ror_icons,
+        unit_line_disabled,
+        new_unit_name="Elite Guardsman",
+        required_age=AGE_ID_IRON,
+        reference_civ_id=ACHAEMENIDS_CIV_ID,
+        reference_unit_id=UNIT_HALBERDIER,
+        reference_tech_icon_id=TECH_ICON_ID_HALBERDIER_ANTIQUITY,
+        language_dll_name=LANGUAGE_DLL_NAME_UNIT_ELITE_GUARDSMAN,
+        language_dll_help=r"Train <b>Elite Guardsman<b> (<cost>)\nAnti-cavalry infantry. Strong vs. Mounted Units, especially elephants. Weak vs. Ranged Soldiers and infantry.\n<GREY><i>Upgrades: attack, armor, pierce armor (Storage Pit); population space (Government Center).<i><DEFAULT>\n<hp> <attack> <armor> <piercearmor> <range>",
+        language_name_string=r"Elite\nGuardsman",
+        train_location_unit_id=BUILDING_BARRACKS,
+        train_location_button_id=4,
+        is_unit_upgrade=True,
+        parent_is_unit_upgrade=True,
+        parent_id=new_units["Guardsman"],
+        unit_line_index=2,
+        tech_name="Elite Guardsman",
+        tech_language_dll_description_text="Upgrade to Elite Guardsman",
+        tech_language_dll_help_text=r"Upgrade to <b>Elite Guardsman<b> (<cost>)\nUpgrades your Guardsmen and lets you train Elite Guardsmen, which are stronger.",
+        tech_effect_commands=[
+            {"type": TYPE_UPGRADE_UNIT, "a": new_units["Spearman"]},
+            {"type": TYPE_UPGRADE_UNIT, "a": new_units["Guardsman"]},
+        ],
+        tech_required_tech_1=new_techs["Guardsman"],
+        tech_required_tech_2=TECH_IRON_AGE,
+        tech_resource_costs=(
+            ResearchResourceCost(type=TYPE_FOOD, amount=300, flag=1),
+            ResearchResourceCost(type=TYPE_GOLD, amount=600, flag=1),
+            ResearchResourceCost(type=-1, amount=0, flag=0),
+        ),
+        tech_required_tech_count=2,
+        tech_research_locations=[
+            ResearchLocation(
+                location_id=BUILDING_BARRACKS,
+                research_time=50,
+                button_id=9,
+                hot_key_id=id_for_string_index_list(LANGUAGE_DLL_NAME_TECH_ELITE_GUARDSMAN),
+            ),
+        ],
+        tech_language_dll_name_id=LANGUAGE_DLL_NAME_TECH_ELITE_GUARDSMAN,
+    )
+
+    add_to_futuraveilableunits(
+        futuravailableunits,
+        unit_line_disabled,
+        unit_line_index=2,
+        new_unit_or_tech_id=new_techs["Elite Guardsman"],
+        new_unit_or_tech_name="Elite Guardsman",
+        required_age=AGE_ID_IRON,
+        train_location_unit_id=BUILDING_BARRACKS,
+        is_tech=True,
+    )
 
 
 def mod(
@@ -284,6 +357,17 @@ def mod(
         unit_line_disabled=spearman_line_disabled,
     )
 
-    # add_elite_guardsman(
-    #     aoe2_data, ror_data, hotkeys, civ_tech_trees, futuravailableunits, aoe2_strings_en, ror_modded_strings_en
-    # )
+    add_elite_guardsman(
+        aoe2_data,
+        ror_data,
+        hotkeys,
+        civ_tech_trees,
+        futuravailableunits,
+        aoe2_strings_en,
+        ror_modded_strings_en,
+        new_units,
+        new_techs,
+        aoe2_icons,
+        ror_icons,
+        unit_line_disabled=spearman_line_disabled,
+    )
