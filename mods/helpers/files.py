@@ -37,3 +37,5 @@ ROR_UNIT_GRAPHICS_FOLDER_PATH = r"modes\Pompeii\resources\_common\drs\graphics"
 
 AOE2_UI_FOLDER_PATH = r"widgetui"
 ROR_UI_FOLDER_PATH = r"modes\Pompeii\widgetui"
+
+ROR_TEXTURES_INGAME_FOLDER_PATH = r"modes\Pompeii\widgetui\textures\ingame"

@@ -20,10 +20,11 @@ from mods.helpers.files import (
     ROR_DAT_FILE_PATH,
     ROR_DAT_FOLDER_PATH,
     ROR_STRINGS_FILE_PATH_EN,
+    ROR_TEXTURES_INGAME_FOLDER_PATH,
     ROR_UI_FOLDER_PATH,
     ROR_UNIT_GRAPHICS_FOLDER_PATH,
 )
-from mods import bowman_line, spearman_line
+from mods import bowman_line, slinger_line, spearman_line
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +90,12 @@ def ensure_dist_drs_graphics_folder():
     Path(rf"dist\{ROR_UNIT_GRAPHICS_FOLDER_PATH}").mkdir(parents=True, exist_ok=True)
 
 
+def ensure_dist_icons_folder():
+    for icon_type in ["tech"]:
+        logger.debug(rf"Ensure icons ({icon_type}) folder")
+        Path(rf"dist\{ROR_TEXTURES_INGAME_FOLDER_PATH}\{icon_type}").mkdir(parents=True, exist_ok=True)
+
+
 def main():
     start = time.time()
     parser = argparse.ArgumentParser(
@@ -122,9 +129,11 @@ def main():
     ror_modded_strings_en = {}
     aoe2_icons = load_json_file(rf'{getenv("BASE_AOE2_DIR")}\{AOE2_UI_FOLDER_PATH}\icons.json')
     ror_icons = load_json_file(rf'{getenv("BASE_AOE2_DIR")}\{ROR_UI_FOLDER_PATH}\icons.json')
+    more_materials = load_json_file(rf'{getenv("BASE_AOE2_DIR")}\{ROR_UI_FOLDER_PATH}\morematerials.json')
 
     Path(rf"dist\{ROR_DAT_FOLDER_PATH}").mkdir(parents=True, exist_ok=True)
     ensure_dist_drs_graphics_folder()
+    ensure_dist_icons_folder()
 
     logger.info("Applying mods")
     new_units = {}
@@ -146,8 +155,24 @@ def main():
         aoe2_icons,
         ror_icons,
     )
+    slinger_line.mod(
+        aoe2_data,
+        ror_data,
+        ror_hotkeys,
+        ror_civ_tech_trees,
+        ror_futuravailableunits,
+        aoe2_strings_en,
+        ror_modded_strings_en,
+        new_units,
+        new_techs,
+        aoe2_icons,
+        ror_icons,
+        more_materials,
+    )
 
+    # TODO: mod unit_lines.json (what is it used for?)
     # TODO: tech tree preview (do only after having all units)
+    # TODO: balance everything (14!)
 
     logger.info("Saving files")
     output_dat_file_path = rf"dist\{ROR_DAT_FILE_PATH}"
@@ -164,6 +189,7 @@ def main():
     save_json_file(Path(rf"dist\{FUTURAVAILABLEUNITS_FILE_PATH}"), data=ror_futuravailableunits, indent_size=2)
     save_language_file(Path(rf"dist\{MODDED_STRINGS_FILE_PATH_EN}"), ror_modded_strings_en)
     save_json_file(Path(rf"dist\{ROR_UI_FOLDER_PATH}\icons.json"), data=ror_icons, indent_size=2)
+    save_json_file(Path(rf"dist\{ROR_UI_FOLDER_PATH}\morematerials.json"), data=more_materials, indent_size=2)
 
     end = time.time()
     logger.info(f"Took {end - start:.2f} seconds")

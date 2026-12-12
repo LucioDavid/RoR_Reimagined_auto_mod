@@ -1,7 +1,7 @@
 import logging
 import shutil
 
-# from pathlib import Path
+from pathlib import Path
 from dotenv import load_dotenv
 from os import getenv
 
@@ -9,10 +9,14 @@ from genieutils.common import GenieClass, ByteHandler
 from genieutils.datfile import DatFile
 from genieutils.effect import EffectCommand, Effect
 from genieutils.tech import ResearchLocation, ResearchResourceCost, Tech
-from genieutils.unit import TrainLocation
+from genieutils.unit import AttackOrArmor, ResourceCost, TrainLocation
 from genieutils.versions import Version
 
-from mods.helpers.files import AOE2_UNIT_GRAPHICS_FOLDER_PATH, ROR_UNIT_GRAPHICS_FOLDER_PATH
+from mods.helpers.files import (
+    AOE2_UNIT_GRAPHICS_FOLDER_PATH,
+    ROR_TEXTURES_INGAME_FOLDER_PATH,
+    ROR_UNIT_GRAPHICS_FOLDER_PATH,
+)
 from mods.helpers.ids_ror import (
     BIRD_WWISE_ATTACK_SOUND_ID_ROR,
     BIRD_WWISE_MOVE_SOUND_ID_ROR,
@@ -38,6 +42,11 @@ from mods.helpers.lang_helper import (
 logger = logging.getLogger(__name__)
 
 
+TEXTURES_STEP = {
+    "ingametechs_p": 0.1,
+}
+
+
 def clone(item: GenieClass, version: str) -> GenieClass:
     packed = item.to_bytes(Version(version))
     byte_handler = ByteHandler(memoryview(packed))
@@ -56,6 +65,11 @@ def copy_aoe2_sld_sprites_file(sld_file_name: str):
     )
 
 
+def copy_icon_asset(file_path: str, icon_type: str):
+    logger.debug(rf"Copying DDS file {file_path}")
+    shutil.copy2(file_path, rf"dist\{ROR_TEXTURES_INGAME_FOLDER_PATH}\{icon_type}\{Path(file_path).name}")
+
+
 def add_train_hotkey(
     hotkeys: dict,
     ror_modded_strings_en: dict,
@@ -67,7 +81,7 @@ def add_train_hotkey(
     key_left_handed: str,
     hotkey_group_index: int,
 ):
-    logger.debug(rf"Adding train hotkey {data_name}: {string_hotkey_text} - {key_definitive}/{key_left_handed}")
+    logger.debug(rf"Adding train hotkey '{data_name}': '{string_hotkey_text}' ({key_definitive}/{key_left_handed})")
     ror_modded_strings_en[f"{string_hotkey_id}"] = string_hotkey_text
     new_hotkey = {
         "data_name": data_name,
@@ -81,8 +95,67 @@ def add_train_hotkey(
     hotkeys["hotkey_group_list"][hotkey_group_index]["hotkey_list"].append(new_hotkey)
 
 
-# def add_string_index_to_hotkey():
-#     pass
+def add_string_index_to_hotkey(
+    hotkeys: dict,
+    string_hotkey_id: int,
+    string_index_item: int,
+    hotkey_group_index: int,
+):
+    logger.debug(rf"Adding hotkey string index ({string_index_item}) to hotkey with name_string_id {string_hotkey_id}")
+    hotkey = next(
+        (
+            item
+            for item in hotkeys["hotkey_group_list"][hotkey_group_index]["hotkey_list"]
+            if item["name_string_id"] == string_hotkey_id
+        ),
+        None,
+    )
+    hotkey["string_index_list"].append(string_index_item)
+
+
+def append_material(more_materials: dict, atlas_ref: str, name: str):
+    more_materials["Materials"].append(
+        {
+            "MaterialDef": {
+                "Name": name,
+                "Type": "Atlas",
+                "Blend": "AlphaPlayerColor",
+                "AtlasRef": atlas_ref,
+                "TextureRef": name,
+            }
+        }
+    )
+
+
+def append_atlas_texture(more_materials: dict, atlas_def_name: str, ref_name: str, file_name: str, texture_folder: str):
+    atlas_def = next(
+        (item for item in more_materials["AtlasTextures"] if item["AtlasDef"]["Name"] == atlas_def_name),
+        None,
+    )
+    first_texture = atlas_def["AtlasDef"]["Textures"][0]
+    last_texture = atlas_def["AtlasDef"]["Textures"][-1]
+
+    if (float(last_texture["imageTLX"]) + TEXTURES_STEP[atlas_def_name]) >= 1.0:
+        image_tlx = first_texture["imageTLX"]
+        image_tly = f"{float(last_texture["imageTLX"]) + TEXTURES_STEP[atlas_def_name]:.6f}"
+        image_brx = first_texture["imageBRX"]
+        image_bry = f"{float(last_texture["imageBRY"]) + TEXTURES_STEP[atlas_def_name]:.6f}"
+    else:
+        image_tlx = f"{float(last_texture["imageTLX"]) + TEXTURES_STEP[atlas_def_name]:.6f}"
+        image_tly = last_texture["imageTLX"]
+        image_brx = f"{float(last_texture["imageBRX"]) + TEXTURES_STEP[atlas_def_name]:.6f}"
+        image_bry = last_texture["imageBRY"]
+
+    atlas_def["AtlasDef"]["Textures"].append(
+        {
+            "RefName": ref_name,
+            "FileName": f"textures/{texture_folder}/{Path(file_name).name}",
+            "imageTLX": image_tlx,
+            "imageTLY": image_tly,
+            "imageBRX": image_brx,
+            "imageBRY": image_bry,
+        }
+    )
 
 
 def add_unit_from_aoe2(
@@ -99,7 +172,7 @@ def add_unit_from_aoe2(
     required_age: int,
     reference_civ_id: int,
     reference_unit_id: int,
-    reference_tech_icon_id: int | None,
+    reference_tech_icon_id: int | str | None,
     language_dll_name: int,
     language_dll_help: str,
     language_name_string: str,
@@ -111,9 +184,12 @@ def add_unit_from_aoe2(
     unit_line_index: int,
     tech_effect_commands: list[dict],
     tech_required_tech_1: int,
-    tech_resource_costs: tuple[ResearchResourceCost],
+    tech_resource_costs: tuple[ResearchResourceCost, ResearchResourceCost, ResearchResourceCost],
     tech_required_tech_count: int,
     tech_research_locations: list[ResearchLocation],
+    resource_costs: tuple[ResourceCost, ResourceCost, ResourceCost] | None,
+    train_time=-1,
+    more_materials={},
     tech_name="",
     tech_language_dll_description_text="",
     tech_language_dll_help_text="",
@@ -121,6 +197,7 @@ def add_unit_from_aoe2(
     tech_required_tech_3=-1,
     tech_full_tech_mode=1,
     tech_language_dll_name_id=0,
+    tech_icon_class="",
 ):
     logger.debug(f"Adding {new_unit_name} to all civs")
 
@@ -155,14 +232,17 @@ def add_unit_from_aoe2(
     ror_modded_strings_en[f"{language_dll_help_id(language_dll_name)}"] = language_dll_help
     ror_modded_strings_en[f"{language_name_string_id_unit(language_dll_name)}"] = language_name_string
 
+    new_unit_train_time = train_time if train_time != -1 else new_unit.creatable.train_locations[0].train_time
     new_unit.creatable.train_locations = [
         TrainLocation(
-            train_time=new_unit.creatable.train_locations[0].train_time,
+            train_time=new_unit_train_time,
             unit_id=train_location_unit_id,
             button_id=train_location_button_id,
             hot_key_id=id_for_string_index_list(language_dll_name),
         )
     ]
+    if resource_costs is not None:
+        new_unit.creatable.resource_costs = resource_costs
 
     logger.debug(f"Adding {new_unit.icon_id} icon from AoE2")
     new_icon_id = len(ror_icons["Units"])
@@ -203,10 +283,23 @@ def add_unit_from_aoe2(
         ror_modded_strings_en[f"{language_name_string_id_tech(tech_language_dll_name_id)}"] = language_name_string
 
     new_tech_icon_id = 0
-    if reference_tech_icon_id is not None:
+    if type(reference_tech_icon_id) is int:
         logger.debug(f"Adding {reference_tech_icon_id} tech icon from AoE2")
         new_tech_icon_id = len(ror_icons["Techs"])
         ror_icons["Techs"][f"{new_tech_icon_id}"] = aoe2_icons["Techs"][f"{reference_tech_icon_id}"]
+    elif type(reference_tech_icon_id) is str:
+        logger.debug(f"Adding {reference_tech_icon_id} tech icon")
+        copy_icon_asset(reference_tech_icon_id, icon_type="tech")
+        append_material(more_materials, atlas_ref="ingametechs_p", name=tech_icon_class)
+        append_atlas_texture(
+            more_materials,
+            atlas_def_name="ingametechs_p",
+            ref_name=tech_icon_class,
+            file_name=reference_tech_icon_id,
+            texture_folder="ingame/tech",
+        )
+        new_tech_icon_id = len(ror_icons["Techs"])
+        ror_icons["Techs"][f"{new_tech_icon_id}"] = tech_icon_class
 
     tech = Tech(
         required_techs=(tech_required_tech_1, tech_required_tech_2, tech_required_tech_3, -1, -1, -1),

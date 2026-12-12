@@ -113,6 +113,7 @@ def add_spearman(
         tech_research_locations=[
             ResearchLocation(location_id=-1, research_time=0, button_id=0, hot_key_id=0),
         ],
+        resource_costs=None,
     )
 
     add_to_futuraveilableunits(
@@ -202,6 +203,7 @@ def add_guardsman(
             ),
         ],
         tech_language_dll_name_id=LANGUAGE_DLL_NAME_TECH_GUARDSMAN,
+        resource_costs=None,
     )
 
     add_to_futuraveilableunits(
@@ -279,6 +281,7 @@ def add_elite_guardsman(
             ),
         ],
         tech_language_dll_name_id=LANGUAGE_DLL_NAME_TECH_ELITE_GUARDSMAN,
+        resource_costs=None,
     )
 
     add_to_futuraveilableunits(

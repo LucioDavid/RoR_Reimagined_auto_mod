@@ -153,8 +153,16 @@ def modify_bowman_line_tech_tree_view(civ_tech_trees: dict):
     logger.debug("Changing Bowman-line tech tree view of all civs")
 
     for _, civ in civ_tech_trees.items():
+        civ_techs_units = civ["civ_techs_units"]
+        imp_bow = next(
+            (i for i, item in enumerate(civ_techs_units) if item["Node ID"] == TECH_IMPROVED_BOW),
+            None,
+        )
+        if imp_bow is not None:
+            civ_techs_units.pop(imp_bow)
+
         imp_bowman = next(
-            (item for item in civ["civ_techs_units"] if item["Node ID"] == UNIT_IMPROVED_BOWMAN),
+            (item for item in civ_techs_units if item["Node ID"] == UNIT_IMPROVED_BOWMAN),
             None,
         )
         imp_bowman["Node Type"] = "UnitUpgrade"
@@ -165,7 +173,7 @@ def modify_bowman_line_tech_tree_view(civ_tech_trees: dict):
         imp_bowman.pop("Prerequisite Types")
 
         comp_bowman = next(
-            (item for item in civ["civ_techs_units"] if item["Node ID"] == UNIT_COMPOSITE_BOWMAN),
+            (item for item in civ_techs_units if item["Node ID"] == UNIT_COMPOSITE_BOWMAN),
             None,
         )
         comp_bowman["Age ID"] = AGE_ID_IRON
