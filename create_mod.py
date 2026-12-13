@@ -4,6 +4,7 @@ import logging
 import shlex
 import time
 
+from datetime import datetime, timezone
 from dotenv import load_dotenv
 from os import getenv
 from pathlib import Path
@@ -103,19 +104,19 @@ def main():
         description="Programmatically mod Genie engine dat files of "
         " Age of Empires II Definitive Edition: Return of Rome",
     )
-    parser.add_argument("--logfile", type=Path, required=False)
+    parser.add_argument("--log-to-file", action=argparse.BooleanOptionalAction)
     parser.add_argument("--loglevel", choices=["info", "debug"], required=False, default="info")
     args = parser.parse_args()
-
     log_level = {
         "debug": logging.DEBUG,
         "info": logging.INFO,
     }
+    log_filename = None
+    if args.log_to_file:
+        log_filename = f"create_mod_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}.log"
+    logging.basicConfig(filename=log_filename, level=log_level[args.loglevel])
 
     load_dotenv()
-
-    log_filename = args.logfile
-    logging.basicConfig(filename=log_filename, level=log_level[args.loglevel])
 
     logger.info("Loading files and creating directories")
     aoe2_data = load_dat_file(rf'{getenv("BASE_AOE2_DIR")}\{AOE2_DAT_FILE_PATH}')
