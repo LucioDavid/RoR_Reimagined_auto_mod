@@ -5,6 +5,7 @@ from genieutils.effect import EffectCommand, Effect
 from genieutils.tech import ResearchLocation, ResearchResourceCost, Tech
 from genieutils.unit import TrainLocation
 
+from mods.classes.game_state import GameState
 from mods.helpers.ids_aoe2 import (
     ACHAEMENIDS_CIV_ID,
     TECH_ICON_ID_HALBERDIER_ANTIQUITY,
@@ -46,24 +47,11 @@ from mods.helpers.util import (
 logger = logging.getLogger(__name__)
 
 
-def add_spearman(
-    aoe2_data: DatFile,
-    ror_data: DatFile,
-    hotkeys: dict,
-    civ_tech_trees: dict,
-    futuravailableunits: dict,
-    aoe2_strings_en: dict,
-    ror_modded_strings_en: dict,
-    new_units: dict,
-    new_techs: dict,
-    aoe2_icons: dict,
-    ror_icons: dict,
-    unit_line_disabled: dict,
-):
+def add_spearman(game_state: GameState, unit_line_disabled: dict):
     logger.debug("Adding Spearman-line hotkey")
     add_train_hotkey(
-        hotkeys,
-        ror_modded_strings_en,
+        game_state.ror_hotkeys,
+        game_state.ror_modded_strings_en,
         string_hotkey_id=STRING_HOTKEY_SPEARMAN_TRAIN,
         string_hotkey_text="Spearman-line",
         string_index_list=[
@@ -79,14 +67,7 @@ def add_spearman(
 
     logger.debug("Adding Spearman to all civs")
     add_unit_from_aoe2(
-        aoe2_data,
-        ror_data,
-        civ_tech_trees,
-        ror_modded_strings_en,
-        new_units,
-        new_techs,
-        aoe2_icons,
-        ror_icons,
+        game_state,
         unit_line_disabled,
         new_unit_name="Spearman",
         required_age=AGE_ID_TOOL,
@@ -117,34 +98,21 @@ def add_spearman(
     )
 
     add_to_futuraveilableunits(
-        futuravailableunits,
+        game_state.ror_futuravailableunits,
         unit_line_disabled,
         unit_line_index=0,
-        new_unit_or_tech_id=new_units["Spearman"],
+        new_unit_or_tech_id=game_state.new_units["Spearman"],
         new_unit_or_tech_name="Spearman",
         required_age=AGE_ID_TOOL,
         train_location_unit_id=BUILDING_BARRACKS,
     )
 
 
-def add_guardsman(
-    aoe2_data: DatFile,
-    ror_data: DatFile,
-    hotkeys: dict,
-    civ_tech_trees: dict,
-    futuravailableunits: dict,
-    aoe2_strings_en: dict,
-    ror_modded_strings_en: dict,
-    new_units: dict,
-    new_techs: dict,
-    aoe2_icons: dict,
-    ror_icons: dict,
-    unit_line_disabled: dict,
-):
+def add_guardsman(game_state: GameState, unit_line_disabled: dict):
     logger.debug("Adding Spearman-line upgrades hotkey")
     add_train_hotkey(
-        hotkeys,
-        ror_modded_strings_en,
+        game_state.ror_hotkeys,
+        game_state.ror_modded_strings_en,
         string_hotkey_id=STRING_HOTKEY_SPEARMAN_UPGRADES,
         string_hotkey_text="Tech: Guardsman, Elite Guardsman",
         string_index_list=[
@@ -159,14 +127,7 @@ def add_guardsman(
 
     logger.debug("Adding Guardsman to all civs")
     add_unit_from_aoe2(
-        aoe2_data,
-        ror_data,
-        civ_tech_trees,
-        ror_modded_strings_en,
-        new_units,
-        new_techs,
-        aoe2_icons,
-        ror_icons,
+        game_state,
         unit_line_disabled,
         new_unit_name="Guardsman",
         required_age=AGE_ID_BRONZE,
@@ -180,13 +141,13 @@ def add_guardsman(
         train_location_button_id=4,
         is_unit_upgrade=True,
         parent_is_unit_upgrade=False,
-        parent_id=new_units["Spearman"],
+        parent_id=game_state.new_units["Spearman"],
         unit_line_index=1,
         tech_name="Guardsman",
         tech_language_dll_description_text="Upgrade to Guardsman",
         tech_language_dll_help_text=r"Upgrade to <b>Guardsman<b> (<cost>)\nUpgrades your Spearmen and lets you train Guardsmen, which are stronger.",
-        tech_effect_commands=[{"type": TYPE_UPGRADE_UNIT, "a": new_units["Spearman"]}],
-        tech_required_tech_1=new_techs["Spearman (make avail)"],
+        tech_effect_commands=[{"type": TYPE_UPGRADE_UNIT, "a": game_state.new_units["Spearman"]}],
+        tech_required_tech_1=game_state.new_techs["Spearman (make avail)"],
         tech_required_tech_2=TECH_BRONZE_AGE,
         tech_resource_costs=(
             ResearchResourceCost(type=TYPE_FOOD, amount=160, flag=1),
@@ -207,10 +168,10 @@ def add_guardsman(
     )
 
     add_to_futuraveilableunits(
-        futuravailableunits,
+        game_state.ror_futuravailableunits,
         unit_line_disabled,
         unit_line_index=1,
-        new_unit_or_tech_id=new_techs["Guardsman"],
+        new_unit_or_tech_id=game_state.new_techs["Guardsman"],
         new_unit_or_tech_name="Guardsman",
         required_age=AGE_ID_BRONZE,
         train_location_unit_id=BUILDING_BARRACKS,
@@ -218,30 +179,10 @@ def add_guardsman(
     )
 
 
-def add_elite_guardsman(
-    aoe2_data: DatFile,
-    ror_data: DatFile,
-    hotkeys: dict,
-    civ_tech_trees: dict,
-    futuravailableunits: dict,
-    aoe2_strings_en: dict,
-    ror_modded_strings_en: dict,
-    new_units: dict,
-    new_techs: dict,
-    aoe2_icons: dict,
-    ror_icons: dict,
-    unit_line_disabled: dict,
-):
+def add_elite_guardsman(game_state: GameState, unit_line_disabled: dict):
     logger.debug("Adding Elite Guardsman to all civs")
     add_unit_from_aoe2(
-        aoe2_data,
-        ror_data,
-        civ_tech_trees,
-        ror_modded_strings_en,
-        new_units,
-        new_techs,
-        aoe2_icons,
-        ror_icons,
+        game_state,
         unit_line_disabled,
         new_unit_name="Elite Guardsman",
         required_age=AGE_ID_IRON,
@@ -255,16 +196,16 @@ def add_elite_guardsman(
         train_location_button_id=4,
         is_unit_upgrade=True,
         parent_is_unit_upgrade=True,
-        parent_id=new_units["Guardsman"],
+        parent_id=game_state.new_units["Guardsman"],
         unit_line_index=2,
         tech_name="Elite Guardsman",
         tech_language_dll_description_text="Upgrade to Elite Guardsman",
         tech_language_dll_help_text=r"Upgrade to <b>Elite Guardsman<b> (<cost>)\nUpgrades your Guardsmen and lets you train Elite Guardsmen, which are stronger.",
         tech_effect_commands=[
-            {"type": TYPE_UPGRADE_UNIT, "a": new_units["Spearman"]},
-            {"type": TYPE_UPGRADE_UNIT, "a": new_units["Guardsman"]},
+            {"type": TYPE_UPGRADE_UNIT, "a": game_state.new_units["Spearman"]},
+            {"type": TYPE_UPGRADE_UNIT, "a": game_state.new_units["Guardsman"]},
         ],
-        tech_required_tech_1=new_techs["Guardsman"],
+        tech_required_tech_1=game_state.new_techs["Guardsman"],
         tech_required_tech_2=TECH_IRON_AGE,
         tech_resource_costs=(
             ResearchResourceCost(type=TYPE_FOOD, amount=300, flag=1),
@@ -285,10 +226,10 @@ def add_elite_guardsman(
     )
 
     add_to_futuraveilableunits(
-        futuravailableunits,
+        game_state.ror_futuravailableunits,
         unit_line_disabled,
         unit_line_index=2,
-        new_unit_or_tech_id=new_techs["Elite Guardsman"],
+        new_unit_or_tech_id=game_state.new_techs["Elite Guardsman"],
         new_unit_or_tech_name="Elite Guardsman",
         required_age=AGE_ID_IRON,
         train_location_unit_id=BUILDING_BARRACKS,
@@ -296,19 +237,7 @@ def add_elite_guardsman(
     )
 
 
-def mod(
-    aoe2_data: DatFile,
-    ror_data: DatFile,
-    hotkeys: dict,
-    civ_tech_trees: dict,
-    futuravailableunits: dict,
-    aoe2_strings_en: dict,
-    ror_modded_strings_en: dict,
-    new_units: dict,
-    new_techs: dict,
-    aoe2_icons: dict,
-    ror_icons: dict,
-):
+def mod(game_state: GameState):
     spearman_line_disabled = {
         "Assyrian": [0, 0, 0],
         "Babylonian": [0, 0, 0],
@@ -330,47 +259,6 @@ def mod(
     }
 
     logger.info("🆕 Adding Spearman-line:")
-    add_spearman(
-        aoe2_data,
-        ror_data,
-        hotkeys,
-        civ_tech_trees,
-        futuravailableunits,
-        aoe2_strings_en,
-        ror_modded_strings_en,
-        new_units,
-        new_techs,
-        aoe2_icons,
-        ror_icons,
-        unit_line_disabled=spearman_line_disabled,
-    )
-
-    add_guardsman(
-        aoe2_data,
-        ror_data,
-        hotkeys,
-        civ_tech_trees,
-        futuravailableunits,
-        aoe2_strings_en,
-        ror_modded_strings_en,
-        new_units,
-        new_techs,
-        aoe2_icons,
-        ror_icons,
-        unit_line_disabled=spearman_line_disabled,
-    )
-
-    add_elite_guardsman(
-        aoe2_data,
-        ror_data,
-        hotkeys,
-        civ_tech_trees,
-        futuravailableunits,
-        aoe2_strings_en,
-        ror_modded_strings_en,
-        new_units,
-        new_techs,
-        aoe2_icons,
-        ror_icons,
-        unit_line_disabled=spearman_line_disabled,
-    )
+    add_spearman(game_state, unit_line_disabled=spearman_line_disabled)
+    add_guardsman(game_state, unit_line_disabled=spearman_line_disabled)
+    add_elite_guardsman(game_state, unit_line_disabled=spearman_line_disabled)

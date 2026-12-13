@@ -12,6 +12,7 @@ from genieutils.tech import ResearchLocation, ResearchResourceCost, Tech
 from genieutils.unit import AttackOrArmor, ResourceCost, TrainLocation
 from genieutils.versions import Version
 
+from mods.classes.game_state import GameState
 from mods.helpers.files import (
     AOE2_UNIT_GRAPHICS_FOLDER_PATH,
     ROR_TEXTURES_INGAME_FOLDER_PATH,
@@ -159,14 +160,7 @@ def append_atlas_texture(more_materials: dict, atlas_def_name: str, ref_name: st
 
 
 def add_unit_from_aoe2(
-    aoe2_data: DatFile,
-    ror_data: DatFile,
-    civ_tech_trees: dict,
-    ror_modded_strings_en: dict,
-    new_units: dict,
-    new_techs: dict,
-    aoe2_icons: dict,
-    ror_icons: dict,
+    game_state: GameState,
     unit_line_disabled: dict,
     new_unit_name: str,
     required_age: int,
@@ -189,7 +183,6 @@ def add_unit_from_aoe2(
     tech_research_locations: list[ResearchLocation],
     resource_costs: tuple[ResourceCost, ResourceCost, ResourceCost] | None,
     train_time=-1,
-    more_materials={},
     tech_name="",
     tech_language_dll_description_text="",
     tech_language_dll_help_text="",
@@ -201,20 +194,21 @@ def add_unit_from_aoe2(
 ):
     logger.debug(f"Adding {new_unit_name} to all civs")
 
-    new_unit_dead_id = len(ror_data.civs[1].units)
+    reference_unit = game_state.aoe2_data.civs[reference_civ_id].units[reference_unit_id]
+    new_unit_dead_id = len(game_state.ror_data.civs[1].units)
     new_unit_dead = clone(
-        aoe2_data.civs[reference_civ_id].units[aoe2_data.civs[reference_civ_id].units[reference_unit_id].dead_unit_id],
-        version=aoe2_data.version,
+        game_state.aoe2_data.civs[reference_civ_id].units[reference_unit.dead_unit_id],
+        version=game_state.aoe2_data.version,
     )
     new_unit_dead.id = new_unit_dead_id
     new_unit_dead.name = f"{new_unit_name} (Dead)"
-    for civ in ror_data.civs:
+    for civ in game_state.ror_data.civs:
         logger.debug(f"Adding {new_unit_name} (Dead) for civ {civ.name} with ID {new_unit_dead_id}")
         civ.units.append(new_unit_dead)
         civ.unit_pointers.append(1)
 
-    new_unit_id = len(ror_data.civs[1].units)
-    new_unit = clone(aoe2_data.civs[reference_civ_id].units[reference_unit_id], version=aoe2_data.version)
+    new_unit_id = len(game_state.ror_data.civs[1].units)
+    new_unit = clone(reference_unit, version=game_state.aoe2_data.version)
     new_unit.id = new_unit_id
     new_unit.enabled = 0
     new_unit.name = new_unit_name
@@ -227,10 +221,10 @@ def add_unit_from_aoe2(
     new_unit.bird.wwise_move_sound_id = BIRD_WWISE_MOVE_SOUND_ID_ROR
 
     logger.debug(f"Adding language lines for new unit {new_unit_name}")
-    ror_modded_strings_en[language_dll_name] = new_unit_name
-    ror_modded_strings_en[f"{language_dll_creation_id(language_dll_name)}"] = f"Train {new_unit_name}"
-    ror_modded_strings_en[f"{language_dll_help_id(language_dll_name)}"] = language_dll_help
-    ror_modded_strings_en[f"{language_name_string_id_unit(language_dll_name)}"] = language_name_string
+    game_state.ror_modded_strings_en[language_dll_name] = new_unit_name
+    game_state.ror_modded_strings_en[f"{language_dll_creation_id(language_dll_name)}"] = f"Train {new_unit_name}"
+    game_state.ror_modded_strings_en[f"{language_dll_help_id(language_dll_name)}"] = language_dll_help
+    game_state.ror_modded_strings_en[f"{language_name_string_id_unit(language_dll_name)}"] = language_name_string
 
     new_unit_train_time = train_time if train_time != -1 else new_unit.creatable.train_locations[0].train_time
     new_unit.creatable.train_locations = [
@@ -245,11 +239,11 @@ def add_unit_from_aoe2(
         new_unit.creatable.resource_costs = resource_costs
 
     logger.debug(f"Adding {new_unit.icon_id} icon from AoE2")
-    new_icon_id = len(ror_icons["Units"])
-    ror_icons["Units"][f"{new_icon_id}"] = aoe2_icons["Units"][f"{new_unit.icon_id}"]
+    new_icon_id = len(game_state.ror_icons["Units"])
+    game_state.ror_icons["Units"][f"{new_icon_id}"] = game_state.aoe2_icons["Units"][f"{new_unit.icon_id}"]
     new_unit.icon_id = new_icon_id
 
-    for civ in ror_data.civs:
+    for civ in game_state.ror_data.civs:
         logger.debug(f"Adding {new_unit_name} for civ {civ.name} with ID {new_unit_id}")
         civ.units.append(new_unit)
         civ.unit_pointers.append(1)
@@ -270,36 +264,42 @@ def add_unit_from_aoe2(
         effect_name = f"{new_unit_name} (make avail)"
         tech_name = f"{new_unit_name} (make avail)"
     effect = Effect(name=effect_name, effect_commands=new_effect_commands)
-    effect_id = len(ror_data.effects)
-    ror_data.effects.append(effect)
+    effect_id = len(game_state.ror_data.effects)
+    game_state.ror_data.effects.append(effect)
 
     if tech_language_dll_name_id != 0:
         logger.debug(f"Adding language lines for new tech {tech_name}")
-        ror_modded_strings_en[tech_language_dll_name_id] = tech_name
-        ror_modded_strings_en[f"{language_dll_creation_id(tech_language_dll_name_id)}"] = (
+        game_state.ror_modded_strings_en[tech_language_dll_name_id] = tech_name
+        game_state.ror_modded_strings_en[f"{language_dll_creation_id(tech_language_dll_name_id)}"] = (
             tech_language_dll_description_text
         )
-        ror_modded_strings_en[f"{language_dll_help_id(tech_language_dll_name_id)}"] = tech_language_dll_help_text
-        ror_modded_strings_en[f"{language_name_string_id_tech(tech_language_dll_name_id)}"] = language_name_string
+        game_state.ror_modded_strings_en[f"{language_dll_help_id(tech_language_dll_name_id)}"] = (
+            tech_language_dll_help_text
+        )
+        game_state.ror_modded_strings_en[f"{language_name_string_id_tech(tech_language_dll_name_id)}"] = (
+            language_name_string
+        )
 
     new_tech_icon_id = 0
     if type(reference_tech_icon_id) is int:
         logger.debug(f"Adding {reference_tech_icon_id} tech icon from AoE2")
-        new_tech_icon_id = len(ror_icons["Techs"])
-        ror_icons["Techs"][f"{new_tech_icon_id}"] = aoe2_icons["Techs"][f"{reference_tech_icon_id}"]
+        new_tech_icon_id = len(game_state.ror_icons["Techs"])
+        game_state.ror_icons["Techs"][f"{new_tech_icon_id}"] = game_state.aoe2_icons["Techs"][
+            f"{reference_tech_icon_id}"
+        ]
     elif type(reference_tech_icon_id) is str:
         logger.debug(f"Adding {reference_tech_icon_id} tech icon")
         copy_icon_asset(reference_tech_icon_id, icon_type="tech")
-        append_material(more_materials, atlas_ref="ingametechs_p", name=tech_icon_class)
+        append_material(game_state.more_materials, atlas_ref="ingametechs_p", name=tech_icon_class)
         append_atlas_texture(
-            more_materials,
+            game_state.more_materials,
             atlas_def_name="ingametechs_p",
             ref_name=tech_icon_class,
             file_name=reference_tech_icon_id,
             texture_folder="ingame/tech",
         )
-        new_tech_icon_id = len(ror_icons["Techs"])
-        ror_icons["Techs"][f"{new_tech_icon_id}"] = tech_icon_class
+        new_tech_icon_id = len(game_state.ror_icons["Techs"])
+        game_state.ror_icons["Techs"][f"{new_tech_icon_id}"] = tech_icon_class
 
     tech = Tech(
         required_techs=(tech_required_tech_1, tech_required_tech_2, tech_required_tech_3, -1, -1, -1),
@@ -318,22 +318,18 @@ def add_unit_from_aoe2(
         repeatable=1,
         research_locations=tech_research_locations,
     )
-    new_tech_id = len(ror_data.techs)
+    new_tech_id = len(game_state.ror_data.techs)
     logger.debug(f"Adding new tech with id {new_tech_id}")
-    ror_data.techs.append(tech)
+    game_state.ror_data.techs.append(tech)
 
-    logger.debug(f"Copying {aoe2_data.civs[reference_civ_id].units[reference_unit_id].name} graphics from AoE2")
-    standing_graphics_a_id = aoe2_data.civs[reference_civ_id].units[reference_unit_id].standing_graphic[0]
-    standing_graphics_b_id = aoe2_data.civs[reference_civ_id].units[reference_unit_id].standing_graphic[1]
-    dying_graphic_id = aoe2_data.civs[reference_civ_id].units[reference_unit_id].dying_graphic
-    walking_graphic_id = aoe2_data.civs[reference_civ_id].units[reference_unit_id].dead_fish.walking_graphic
-    attack_graphic_id = aoe2_data.civs[reference_civ_id].units[reference_unit_id].type_50.attack_graphic
-    special_graphic_id = aoe2_data.civs[reference_civ_id].units[reference_unit_id].creatable.special_graphic
-    decay_id = (
-        aoe2_data.civs[reference_civ_id]
-        .units[aoe2_data.civs[reference_civ_id].units[reference_unit_id].dead_unit_id]
-        .standing_graphic[0]
-    )
+    logger.debug(f"Copying {reference_unit.name} graphics from AoE2")
+    standing_graphics_a_id = reference_unit.standing_graphic[0]
+    standing_graphics_b_id = reference_unit.standing_graphic[1]
+    dying_graphic_id = reference_unit.dying_graphic
+    walking_graphic_id = reference_unit.dead_fish.walking_graphic
+    attack_graphic_id = reference_unit.type_50.attack_graphic
+    special_graphic_id = reference_unit.creatable.special_graphic
+    decay_id = game_state.aoe2_data.civs[reference_civ_id].units[reference_unit.dead_unit_id].standing_graphic[0]
     for graphic_id in (
         standing_graphics_a_id,
         standing_graphics_b_id,
@@ -345,23 +341,23 @@ def add_unit_from_aoe2(
     ):
         if graphic_id == -1:
             continue
-        ror_data.graphics[graphic_id] = aoe2_data.graphics[graphic_id]
-        copy_aoe2_sld_sprites_file(aoe2_data.graphics[graphic_id].file_name)
+        game_state.ror_data.graphics[graphic_id] = game_state.aoe2_data.graphics[graphic_id]
+        copy_aoe2_sld_sprites_file(game_state.aoe2_data.graphics[graphic_id].file_name)
 
     logger.debug(f"Setting {new_unit_name} death sound as the default from RoR")
-    ror_data.graphics[dying_graphic_id].wwise_sound_id = WWISE_SOUND_ID_DEATH_ROR
+    game_state.ror_data.graphics[dying_graphic_id].wwise_sound_id = WWISE_SOUND_ID_DEATH_ROR
 
     logger.debug(f"Disabling {tech_name} ({new_tech_id}) to all civs based in unit_line_disabled")
-    for civ in ror_data.civs:
+    for civ in game_state.ror_data.civs:
         if civ.name == "Gaia":
             continue
         if unit_line_disabled[civ.name][unit_line_index] == 1:
-            ror_data.effects[CIVS_TECH_TREES_EFFECTS[civ.name]].effect_commands.append(
+            game_state.ror_data.effects[CIVS_TECH_TREES_EFFECTS[civ.name]].effect_commands.append(
                 EffectCommand(type=TYPE_DISABLE_TECH, a=-1, b=-1, c=-1, d=float(new_tech_id))
             )
 
     logger.debug(f"Adding {new_unit_name} to tech tree view of all civs")
-    for key, civ in civ_tech_trees.items():
+    for key, civ in game_state.ror_civ_tech_trees.items():
         tech_tree_block = {
             "Name": f"{new_unit_name}",
             "Node Type": "UnitUpgrade" if is_unit_upgrade else "Unit",
@@ -387,8 +383,8 @@ def add_unit_from_aoe2(
             tech_tree_block["Trigger Tech ID"] = new_tech_id
         civ["civ_techs_units"].append(tech_tree_block)
 
-    new_units[new_unit_name] = new_unit_id
-    new_techs[tech_name] = new_tech_id
+    game_state.new_units[new_unit_name] = new_unit_id
+    game_state.new_techs[tech_name] = new_tech_id
 
 
 def add_to_futuraveilableunits(
