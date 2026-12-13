@@ -12,6 +12,7 @@ from mods.helpers.ids_ror import (
     ICON_CLASS_ELITE_SLINGER,
     LANGUAGE_DLL_NAME_TECH_ELITE_SLINGER,
     LANGUAGE_DLL_NAME_UNIT_ELITE_SLINGER,
+    LANGUAGE_DLL_NAME_UNIT_SLINGER,
     STRING_HOTKEY_SLINGER_TRAIN,
     STRING_HOTKEY_SLINGER_UPGRADES,
     TECH_BRONZE_AGE,
@@ -23,7 +24,7 @@ from mods.helpers.ids_ror import (
     TYPE_WOOD,
     UNIT_SLINGER,
 )
-from mods.helpers.lang_helper import id_for_string_index_list
+from mods.helpers.lang_helper import id_for_string_index_list, language_dll_help_id
 from mods.helpers.util import (
     add_string_index_to_hotkey,
     add_to_futuraveilableunits,
@@ -32,6 +33,34 @@ from mods.helpers.util import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def modify_slinger(
+    aoe2_data: DatFile,
+    ror_data: DatFile,
+    civ_tech_trees: dict,
+    futuravailableunits: dict,
+    ror_strings_en: dict,
+    ror_modded_strings_en: dict,
+    unit_line_disabled: dict,
+):
+    logger.debug("Changing Slinger language help to mention upgrade to Elite Slinger")
+    logger.debug("[old]: %s" % ror_strings_en[f"{language_dll_help_id(LANGUAGE_DLL_NAME_UNIT_SLINGER)}"])
+    ror_modded_strings_en[f"{language_dll_help_id(LANGUAGE_DLL_NAME_UNIT_SLINGER)}"] = (
+        r"Train <b>Slinger<b> (<cost>)\nRanged anti-archer unit. Strong vs. archers, towers and walls. Weak vs. other units.\n<GREY><i>Upgrades: attack, range (Market); pierce armor (Storage Pit), attack, accuracy, population space (Government Center); to Elite Slinger (Barracks).<i><DEFAULT>\n<hp> <attack> <armor> <piercearmor> <range>"
+    )
+    logger.debug("[new]: %s" % ror_modded_strings_en[f"{language_dll_help_id(LANGUAGE_DLL_NAME_UNIT_SLINGER)}"])
+
+    logger.debug("Changing Slinger-line train hotkey text")
+    ror_modded_strings_en[f"{STRING_HOTKEY_SLINGER_TRAIN}"] = "Slinger-line, Javelineer-line"
+
+    logger.debug("Changing Slinger cost of all civs")
+    for civ in ror_data.civs:
+        civ.units[UNIT_SLINGER].creatable.resource_costs = (
+            ResourceCost(type=TYPE_FOOD, amount=40, flag=1),
+            ResourceCost(type=TYPE_WOOD, amount=20, flag=1),
+            ResourceCost(type=TYPE_POPULATION_HEADROOM, amount=1, flag=0),
+        )
 
 
 def add_elite_slinger(
@@ -54,7 +83,7 @@ def add_elite_slinger(
         hotkeys,
         ror_modded_strings_en,
         string_hotkey_id=STRING_HOTKEY_SLINGER_UPGRADES,
-        string_hotkey_text="Tech: Elite Slinger",
+        string_hotkey_text="Tech: Elite Slinger, Elite Javelineer",
         string_index_list=[
             id_for_string_index_list(LANGUAGE_DLL_NAME_TECH_ELITE_SLINGER),
         ],
@@ -147,6 +176,7 @@ def mod(
     civ_tech_trees: dict,
     futuravailableunits: dict,
     aoe2_strings_en: dict,
+    ror_strings_en: dict,
     ror_modded_strings_en: dict,
     new_units: dict,
     new_techs: dict,
@@ -174,9 +204,17 @@ def mod(
         "Yamato": [0, 0],
     }
 
-    # TODO: mod Slinger: train text, stats, train hotkey text
-
     logger.info("🔧 Applying Slinger-line modifications:")
+    modify_slinger(
+        aoe2_data,
+        ror_data,
+        civ_tech_trees,
+        futuravailableunits,
+        ror_strings_en,
+        ror_modded_strings_en,
+        unit_line_disabled=slinger_line_disabled,
+    )
+
     add_elite_slinger(
         aoe2_data,
         ror_data,

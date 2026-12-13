@@ -163,6 +163,7 @@ def main():
         ror_civ_tech_trees,
         ror_futuravailableunits,
         aoe2_strings_en,
+        ror_strings_en,
         ror_modded_strings_en,
         new_units,
         new_techs,
