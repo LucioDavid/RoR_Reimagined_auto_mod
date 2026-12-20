@@ -55,7 +55,7 @@ def modify_slinger(game_state: GameState, unit_line_disabled: dict):
     logger.debug("Changing Slinger language help to mention upgrade to Elite Slinger")
     logger.debug("[old]: %s" % game_state.ror_strings_en[f"{language_dll_help_id(LANGUAGE_DLL_NAME_UNIT_SLINGER)}"])
     game_state.ror_modded_strings_en[f"{language_dll_help_id(LANGUAGE_DLL_NAME_UNIT_SLINGER)}"] = (
-        r"Train <b>Slinger<b> (<cost>)\nRanged anti-archer unit. Strong vs. archers, towers and walls. Weak vs. other units.\n<GREY><i>Upgrades: attack, range (Market); pierce armor (Storage Pit), attack, accuracy, population space (Government Center); to Elite Slinger (Barracks).<i><DEFAULT>\n<hp> <attack> <armor> <piercearmor> <range>"
+        r"Train <b>Slinger<b> (<cost>)\nAnti-archer Skirmisher that cannot attack at close range. Strong vs. archers, towers and walls. Weak vs. other units.\n<GREY><i>Upgrades: attack, range (Market); pierce armor (Storage Pit), attack, accuracy, population space (Government Center); to Elite Slinger (Barracks).<i><DEFAULT>\n<hp> <attack> <armor> <piercearmor> <range>"
     )
     logger.debug(
         "[new]: %s" % game_state.ror_modded_strings_en[f"{language_dll_help_id(LANGUAGE_DLL_NAME_UNIT_SLINGER)}"]
@@ -140,7 +140,7 @@ def add_elite_slinger(game_state: GameState, unit_line_disabled: dict):
         reference_tech_icon_id=r"assets\tech\Elite_Slinger.dds",
         tech_icon_class=ICON_CLASS_ELITE_SLINGER,
         language_dll_name=LANGUAGE_DLL_NAME_UNIT_ELITE_SLINGER,
-        language_dll_help=r"Train <b>Elite Slinger<b> (<cost>)\nRanged anti-archer unit. Strong vs. archers, towers and walls. Weak vs. other units.\n<GREY><i>Upgrades: attack, range (Market); pierce armor (Storage Pit), attack, accuracy, population space (Government Center).<i><DEFAULT>\n<hp> <attack> <armor> <piercearmor> <range>",
+        language_dll_help=r"Train <b>Elite Slinger<b> (<cost>)\nAnti-archer Skirmisher that cannot attack at close range. Strong vs. archers, towers and walls. Weak vs. other units.\n<GREY><i>Upgrades: attack, range (Market); pierce armor (Storage Pit), attack, accuracy, population space (Government Center).<i><DEFAULT>\n<hp> <attack> <armor> <piercearmor> <range>",
         language_name_string="Elite Slinger",
         train_location_unit_id=BUILDING_BARRACKS,
         train_location_button_id=3,
