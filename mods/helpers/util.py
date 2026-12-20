@@ -182,6 +182,23 @@ def add_unit_from_aoe2(
     tech_required_tech_count: int,
     tech_research_locations: list[ResearchLocation],
     resource_costs: tuple[ResourceCost, ResourceCost, ResourceCost] | None,
+    displayed_attack=None,
+    attacks=None,
+    displayed_melee_armour=None,
+    displayed_pierce_armour=None,
+    armours=None,
+    hit_points=None,
+    speed=None,
+    line_of_sight=None,
+    search_radius=None,
+    max_range=None,
+    min_range=None,
+    displayed_range=None,
+    accuracy_percent=None,
+    accuracy_dispersion=None,
+    reload_time=None,
+    displayed_reload_time=None,
+    class_=None,
     train_time=-1,
     tech_name="",
     tech_language_dll_description_text="",
@@ -242,6 +259,41 @@ def add_unit_from_aoe2(
     new_icon_id = len(game_state.ror_icons["Units"])
     game_state.ror_icons["Units"][f"{new_icon_id}"] = game_state.aoe2_icons["Units"][f"{new_unit.icon_id}"]
     new_unit.icon_id = new_icon_id
+
+    if displayed_attack is not None:
+        new_unit.type_50.displayed_attack = displayed_attack
+    if attacks is not None:
+        new_unit.type_50.attacks = attacks
+    if displayed_melee_armour is not None:
+        new_unit.type_50.displayed_melee_armour = displayed_melee_armour
+    if displayed_pierce_armour is not None:
+        new_unit.creatable.displayed_pierce_armour = displayed_pierce_armour
+    if armours is not None:
+        new_unit.type_50.armours = armours
+    if hit_points is not None:
+        new_unit.hit_points = hit_points
+    if speed is not None:
+        new_unit.speed = speed
+    if line_of_sight is not None:
+        new_unit.line_of_sight = line_of_sight
+    if search_radius is not None:
+        new_unit.bird.search_radius = search_radius
+    if max_range is not None:
+        new_unit.type_50.max_range = max_range
+    if min_range is not None:
+        new_unit.type_50.min_range = min_range
+    if displayed_range is not None:
+        new_unit.type_50.displayed_range = displayed_range
+    if accuracy_percent is not None:
+        new_unit.type_50.accuracy_percent = accuracy_percent
+    if accuracy_dispersion is not None:
+        new_unit.type_50.accuracy_dispersion = accuracy_dispersion
+    if reload_time is not None:
+        new_unit.type_50.reload_time = reload_time
+    if displayed_reload_time is not None:
+        new_unit.type_50.displayed_reload_time = displayed_reload_time
+    if class_ is not None:
+        new_unit.class_ = class_
 
     for civ in game_state.ror_data.civs:
         logger.debug(f"Adding {new_unit_name} for civ {civ.name} with ID {new_unit_id}")

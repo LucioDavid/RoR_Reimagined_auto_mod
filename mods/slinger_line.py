@@ -1,6 +1,7 @@
 import logging
 
 from genieutils.datfile import DatFile
+from genieutils.effect import EffectCommand, Effect
 from genieutils.tech import ResearchLocation, ResearchResourceCost
 from genieutils.unit import AttackOrArmor, ResourceCost, TrainLocation
 
@@ -8,7 +9,18 @@ from mods.classes.game_state import GameState
 from mods.helpers.ids_aoe2 import ACHAEMENIDS_CIV_ID, UNIT_RHODIAN_SLINGER
 from mods.helpers.ids_ror import (
     AGE_ID_BRONZE,
+    ATTACK_OR_ARMOR_ARCHERS,
+    ATTACK_OR_ARMOR_CAV_ARCHERS,
+    ATTACK_OR_ARMOR_MELEE,
+    ATTACK_OR_ARMOR_PIERCE,
+    ATTACK_OR_ARMOR_SKIRMISHERS,
+    ATTACK_OR_ARMOR_SPEARMEN,
+    ATTACK_OR_ARMOR_STONE_WALLS_GATES_TOWERS,
+    ATTRIBUTE_ATTACK,
+    ATTRIBUTE_POPULATION,
     BUILDING_BARRACKS,
+    EFFECT_ALCHEMY,
+    EFFECT_LOGISTICS,
     HOTKEY_GROUP_BARRACKS,
     ICON_CLASS_ELITE_SLINGER,
     LANGUAGE_DLL_NAME_TECH_ELITE_SLINGER,
@@ -18,11 +30,14 @@ from mods.helpers.ids_ror import (
     STRING_HOTKEY_SLINGER_UPGRADES,
     TECH_BRONZE_AGE,
     TECH_SLINGER,
+    TYPE_ATTRIBUTE_MODIFIER_PLUS_MINUS,
+    TYPE_ATTRIBUTE_MODIFIER_SET,
     TYPE_FOOD,
     TYPE_GOLD,
     TYPE_POPULATION_HEADROOM,
     TYPE_UPGRADE_UNIT,
     TYPE_WOOD,
+    UNIT_CLASS_HAND_CANNONEER,
     UNIT_SLINGER,
 )
 from mods.helpers.lang_helper import id_for_string_index_list, language_dll_help_id
@@ -49,12 +64,54 @@ def modify_slinger(game_state: GameState, unit_line_disabled: dict):
     logger.debug("Changing Slinger-line train hotkey text")
     game_state.ror_modded_strings_en[f"{STRING_HOTKEY_SLINGER_TRAIN}"] = "Slinger-line, Javelineer-line"
 
-    logger.debug("Changing Slinger cost of all civs")
+    logger.debug("Changing Slinger stats of all civs")
     for civ in game_state.ror_data.civs:
-        civ.units[UNIT_SLINGER].creatable.resource_costs = (
+        slinger = civ.units[UNIT_SLINGER]
+        slinger.creatable.resource_costs = (
             ResourceCost(type=TYPE_FOOD, amount=40, flag=1),
             ResourceCost(type=TYPE_WOOD, amount=20, flag=1),
             ResourceCost(type=TYPE_POPULATION_HEADROOM, amount=1, flag=0),
+        )
+
+        logger.debug(
+            f"[old][{civ.name}] - displayed_attack: {slinger.type_50.displayed_attack} - attacks: {slinger.type_50.attacks}"
+        )
+        slinger.type_50.displayed_attack = 2
+        slinger.type_50.attacks = [
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_PIERCE, amount=2),
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_ARCHERS, amount=3),
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_STONE_WALLS_GATES_TOWERS, amount=3),
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_CAV_ARCHERS, amount=0),
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_SPEARMEN, amount=2),
+        ]
+        logger.debug(
+            f"[new][{civ.name}] - displayed_attack: {slinger.type_50.displayed_attack} - attacks: {slinger.type_50.attacks}"
+        )
+
+        logger.debug(
+            f"[old][{civ.name}] - displayed armor melee/pierce: {slinger.type_50.displayed_melee_armour}/{slinger.creatable.displayed_pierce_armour} - armors: {slinger.type_50.armours}"
+        )
+        slinger.type_50.displayed_melee_armour = 0
+        slinger.creatable.displayed_pierce_armour = 3
+        slinger.type_50.armours = [
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_MELEE, amount=0),
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_PIERCE, amount=3),
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_SKIRMISHERS, amount=0),
+        ]
+        logger.debug(
+            f"[new][{civ.name}] - displayed armor melee/pierce: {slinger.type_50.displayed_melee_armour}/{slinger.creatable.displayed_pierce_armour} - armors: {slinger.type_50.armours}"
+        )
+
+        logger.debug(
+            f"[old][{civ.name}] - line_of_sight/search_radius: {slinger.line_of_sight}/{slinger.bird.search_radius} - max_range/min_range (displayed_range): {slinger.type_50.max_range}/{slinger.type_50.min_range} ({slinger.type_50.displayed_range})"
+        )
+        slinger.line_of_sight = 7.0
+        slinger.bird.search_radius = 7.0
+        slinger.type_50.max_range = 5.0
+        slinger.type_50.min_range = 1.0
+        slinger.type_50.displayed_range = 5.0
+        logger.debug(
+            f"[new][{civ.name}] - line_of_sight/search_radius: {slinger.line_of_sight}/{slinger.bird.search_radius} - max_range/min_range (displayed_range): {slinger.type_50.max_range}/{slinger.type_50.min_range} ({slinger.type_50.displayed_range})"
         )
 
 
@@ -87,7 +144,7 @@ def add_elite_slinger(game_state: GameState, unit_line_disabled: dict):
         language_name_string="Elite Slinger",
         train_location_unit_id=BUILDING_BARRACKS,
         train_location_button_id=3,
-        train_time=22,
+        train_time=30,
         is_unit_upgrade=True,
         parent_is_unit_upgrade=False,
         parent_id=UNIT_SLINGER,
@@ -118,6 +175,33 @@ def add_elite_slinger(game_state: GameState, unit_line_disabled: dict):
             ResourceCost(type=TYPE_POPULATION_HEADROOM, amount=1, flag=0),
         ),
         tech_language_dll_name_id=LANGUAGE_DLL_NAME_TECH_ELITE_SLINGER,
+        displayed_attack=3,
+        attacks=[
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_PIERCE, amount=3),
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_ARCHERS, amount=4),
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_STONE_WALLS_GATES_TOWERS, amount=3),
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_CAV_ARCHERS, amount=2),
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_SPEARMEN, amount=4),
+        ],
+        displayed_melee_armour=0,
+        displayed_pierce_armour=4,
+        armours=[
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_MELEE, amount=0),
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_PIERCE, amount=4),
+            AttackOrArmor(class_=ATTACK_OR_ARMOR_SKIRMISHERS, amount=0),
+        ],
+        hit_points=35,
+        speed=1.0,
+        line_of_sight=8.0,
+        search_radius=8.0,
+        max_range=6.0,
+        min_range=1.0,
+        displayed_range=6.0,
+        accuracy_percent=100,
+        accuracy_dispersion=0.0,
+        reload_time=1.5,
+        displayed_reload_time=1.5,
+        class_=UNIT_CLASS_HAND_CANNONEER,
     )
 
     logger.debug("Linking Elite Slinger to Slinger train hotkey")
@@ -137,6 +221,28 @@ def add_elite_slinger(game_state: GameState, unit_line_disabled: dict):
         required_age=AGE_ID_BRONZE,
         train_location_unit_id=BUILDING_BARRACKS,
         is_tech=True,
+    )
+
+    logger.debug("Making Logistics affect Elite Slinger")
+    game_state.ror_data.effects[EFFECT_LOGISTICS].effect_commands.append(
+        EffectCommand(
+            type=TYPE_ATTRIBUTE_MODIFIER_SET,
+            a=game_state.new_units["Elite Slinger"],
+            b=-1,
+            c=ATTRIBUTE_POPULATION,
+            d=-0.5,
+        )
+    )
+
+    logger.debug("Making Alchemy affect Elite Slinger")
+    game_state.ror_data.effects[EFFECT_ALCHEMY].effect_commands.append(
+        EffectCommand(
+            type=TYPE_ATTRIBUTE_MODIFIER_PLUS_MINUS,
+            a=game_state.new_units["Elite Slinger"],
+            b=-1,
+            c=ATTRIBUTE_ATTACK,
+            d=769.0,
+        )
     )
 
 
