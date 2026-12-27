@@ -6,6 +6,7 @@ from genieutils.tech import ResearchLocation, ResearchResourceCost
 from genieutils.unit import AttackOrArmor, ResourceCost, TrainLocation
 
 from mods.classes.game_state import GameState
+from mods.classes.tech_tree_node_type import TechTreeNodeType
 from mods.helpers.ids_aoe2 import ACHAEMENIDS_CIV_ID, UNIT_RHODIAN_SLINGER
 from mods.helpers.ids_ror import (
     AGE_ID_BRONZE,
@@ -17,10 +18,14 @@ from mods.helpers.ids_ror import (
     ATTACK_OR_ARMOR_SPEARMEN,
     ATTACK_OR_ARMOR_STONE_WALLS_GATES_TOWERS,
     ATTRIBUTE_ATTACK,
+    ATTRIBUTE_LINE_OF_SIGHT,
+    ATTRIBUTE_MAX_RANGE,
     ATTRIBUTE_POPULATION,
     BUILDING_BARRACKS,
     EFFECT_ALCHEMY,
     EFFECT_LOGISTICS,
+    EFFECT_SIEGECRAFT,
+    EFFECT_STONE_MINING,
     HOTKEY_GROUP_BARRACKS,
     ICON_CLASS_ELITE_SLINGER,
     LANGUAGE_DLL_NAME_TECH_ELITE_SLINGER,
@@ -46,16 +51,26 @@ from mods.helpers.util import (
     add_to_futuraveilableunits,
     add_train_hotkey,
     add_unit_from_aoe2,
+    disable_unit,
 )
 
 logger = logging.getLogger(__name__)
 
 
 def modify_slinger(game_state: GameState, unit_line_disabled: dict):
+    disable_unit(
+        game_state,
+        unit_line_disabled,
+        unit_line_index=0,
+        tech_id=TECH_SLINGER,
+        unit_id=UNIT_SLINGER,
+        building_id=BUILDING_BARRACKS,
+    )
+
     logger.debug("Changing Slinger language help to mention upgrade to Elite Slinger")
     logger.debug("[old]: %s" % game_state.ror_strings_en[f"{language_dll_help_id(LANGUAGE_DLL_NAME_UNIT_SLINGER)}"])
     game_state.ror_modded_strings_en[f"{language_dll_help_id(LANGUAGE_DLL_NAME_UNIT_SLINGER)}"] = (
-        r"Train <b>Slinger<b> (<cost>)\nAnti-archer Skirmisher that cannot attack at close range. Strong vs. archers, towers and walls. Weak vs. other units.\n<GREY><i>Upgrades: attack, range (Market); pierce armor (Storage Pit), attack, accuracy, population space (Government Center); to Elite Slinger (Barracks).<i><DEFAULT>\n<hp> <attack> <armor> <piercearmor> <range>"
+        r"Train <b>Slinger<b> (<cost>)\nAnti-archer Skirmisher that cannot attack at close range. Strong vs. archers and Spearman-line, towers and walls. Weak vs. other units.\n<GREY><i>Upgrades: attack, range (Market); pierce armor (Storage Pit), attack, accuracy, population space (Government Center); to Elite Slinger (Barracks).<i><DEFAULT>\n<hp> <attack> <armor> <piercearmor> <range>"
     )
     logger.debug(
         "[new]: %s" % game_state.ror_modded_strings_en[f"{language_dll_help_id(LANGUAGE_DLL_NAME_UNIT_SLINGER)}"]
@@ -114,6 +129,42 @@ def modify_slinger(game_state: GameState, unit_line_disabled: dict):
             f"[new][{civ.name}] - line_of_sight/search_radius: {slinger.line_of_sight}/{slinger.bird.search_radius} - max_range/min_range (displayed_range): {slinger.type_50.max_range}/{slinger.type_50.min_range} ({slinger.type_50.displayed_range})"
         )
 
+    logger.debug("Making stone upgrades affect Slinger by unit ID instead of class")
+    for effect in [EFFECT_STONE_MINING, EFFECT_SIEGECRAFT]:
+        for effect_command in game_state.ror_data.effects[effect].effect_commands:
+            plus_one_range = EffectCommand(
+                type=TYPE_ATTRIBUTE_MODIFIER_PLUS_MINUS,
+                a=-1,
+                b=UNIT_CLASS_HAND_CANNONEER,
+                c=ATTRIBUTE_MAX_RANGE,
+                d=1.0,
+            )
+            if effect_command == plus_one_range:
+                effect_command.a = UNIT_SLINGER
+                effect_command.b = -1
+
+            plus_one_los = EffectCommand(
+                type=TYPE_ATTRIBUTE_MODIFIER_PLUS_MINUS,
+                a=-1,
+                b=UNIT_CLASS_HAND_CANNONEER,
+                c=ATTRIBUTE_LINE_OF_SIGHT,
+                d=1.0,
+            )
+            if effect_command == plus_one_los:
+                effect_command.a = UNIT_SLINGER
+                effect_command.b = -1
+
+            plus_one_attack = EffectCommand(
+                type=TYPE_ATTRIBUTE_MODIFIER_PLUS_MINUS,
+                a=-1,
+                b=UNIT_CLASS_HAND_CANNONEER,
+                c=ATTRIBUTE_ATTACK,
+                d=769.0,
+            )
+            if effect_command == plus_one_attack:
+                effect_command.a = UNIT_SLINGER
+                effect_command.b = -1
+
 
 def add_elite_slinger(game_state: GameState, unit_line_disabled: dict):
     logger.debug("Adding Slinger-line upgrades hotkey")
@@ -140,13 +191,13 @@ def add_elite_slinger(game_state: GameState, unit_line_disabled: dict):
         reference_tech_icon_id=r"assets\tech\Elite_Slinger.dds",
         tech_icon_class=ICON_CLASS_ELITE_SLINGER,
         language_dll_name=LANGUAGE_DLL_NAME_UNIT_ELITE_SLINGER,
-        language_dll_help=r"Train <b>Elite Slinger<b> (<cost>)\nAnti-archer Skirmisher that cannot attack at close range. Strong vs. archers, towers and walls. Weak vs. other units.\n<GREY><i>Upgrades: attack, range (Market); pierce armor (Storage Pit), attack, accuracy, population space (Government Center).<i><DEFAULT>\n<hp> <attack> <armor> <piercearmor> <range>",
+        language_dll_help=r"Train <b>Elite Slinger<b> (<cost>)\nAnti-archer Skirmisher that cannot attack at close range. Strong vs. archers and Spearman-line, towers and walls. Weak vs. other units.\n<GREY><i>Upgrades: attack, range (Market); pierce armor (Storage Pit), attack, accuracy, population space (Government Center).<i><DEFAULT>\n<hp> <attack> <armor> <piercearmor> <range>",
         language_name_string="Elite Slinger",
         train_location_unit_id=BUILDING_BARRACKS,
         train_location_button_id=3,
         train_time=30,
-        is_unit_upgrade=True,
-        parent_is_unit_upgrade=False,
+        node_type=TechTreeNodeType.UNIT_UPGRADE,
+        parent_node_type=TechTreeNodeType.UNIT,
         parent_id=UNIT_SLINGER,
         unit_line_index=1,
         tech_name="Elite Slinger",
@@ -245,22 +296,52 @@ def add_elite_slinger(game_state: GameState, unit_line_disabled: dict):
         )
     )
 
+    logger.debug("Making stone upgrades affect Elite Slinger")
+    for effect in [EFFECT_STONE_MINING, EFFECT_SIEGECRAFT]:
+        game_state.ror_data.effects[effect].effect_commands.append(
+            EffectCommand(
+                type=TYPE_ATTRIBUTE_MODIFIER_PLUS_MINUS,
+                a=game_state.new_units["Elite Slinger"],
+                b=-1,
+                c=ATTRIBUTE_MAX_RANGE,
+                d=1.0,
+            )
+        )
+        game_state.ror_data.effects[effect].effect_commands.append(
+            EffectCommand(
+                type=TYPE_ATTRIBUTE_MODIFIER_PLUS_MINUS,
+                a=game_state.new_units["Elite Slinger"],
+                b=-1,
+                c=ATTRIBUTE_LINE_OF_SIGHT,
+                d=1.0,
+            )
+        )
+        game_state.ror_data.effects[effect].effect_commands.append(
+            EffectCommand(
+                type=TYPE_ATTRIBUTE_MODIFIER_PLUS_MINUS,
+                a=game_state.new_units["Elite Slinger"],
+                b=-1,
+                c=ATTRIBUTE_ATTACK,
+                d=769.0,
+            )
+        )
+
 
 def mod(game_state: GameState):
     slinger_line_disabled = {
         "Assyrian": [0, 1],
         "Babylonian": [0, 0],
-        "Carthage": [0, 0],
+        "Carthage": [1, 1],
         "Choson": [0, 0],
         "Egyptian": [0, 0],
         "Greek": [0, 0],
         "Hittite": [0, 1],
-        "Macedonian": [0, 0],
+        "Macedonian": [1, 1],
         "Minoan": [0, 0],
-        "Palmyra": [0, 0],
+        "Palmyra": [1, 1],
         "Persian": [0, 0],
         "Phoenician": [0, 0],
-        "Roman": [0, 1],
+        "Roman": [1, 1],
         "Shang": [0, 0],
         "Sumerian": [0, 0],
         "Lac Viet": [0, 0],

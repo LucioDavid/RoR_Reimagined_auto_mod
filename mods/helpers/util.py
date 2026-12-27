@@ -13,6 +13,7 @@ from genieutils.unit import AttackOrArmor, ResourceCost, TrainLocation
 from genieutils.versions import Version
 
 from mods.classes.game_state import GameState
+from mods.classes.tech_tree_node_type import TechTreeNodeType
 from mods.helpers.files import (
     AOE2_UNIT_GRAPHICS_FOLDER_PATH,
     ROR_TEXTURES_INGAME_FOLDER_PATH,
@@ -159,6 +160,68 @@ def append_atlas_texture(more_materials: dict, atlas_def_name: str, ref_name: st
     )
 
 
+def disable_unit(
+    game_state: GameState, unit_line_disabled: dict, unit_line_index: int, tech_id: int, unit_id: int, building_id: int
+):
+    logger.debug(f"Disabling tech ({tech_id}) to civs based in unit_line_disabled")
+    for civ in game_state.ror_data.civs:
+        if civ.name == "Gaia":
+            continue
+        if unit_line_disabled[civ.name][unit_line_index] == 1:
+            game_state.ror_data.effects[CIVS_TECH_TREES_EFFECTS[civ.name]].effect_commands.append(
+                EffectCommand(type=TYPE_DISABLE_TECH, a=-1, b=-1, c=-1, d=float(tech_id))
+            )
+
+    logger.debug(f"Disabling unit {unit_id} in tech tree view to civs based in unit_line_disabled")
+    for key, civ in game_state.ror_civ_tech_trees.items():
+        tech_tree_block = next(
+            (item for item in civ["civ_techs_units"] if item["Node ID"] == unit_id),
+            None,
+        )
+
+        if tech_tree_block is None:
+            continue
+
+        if unit_line_disabled[CIV_TECH_TREE_TO_DATA_NAME[key]][unit_line_index] == 1:
+            tech_tree_block["Node Status"] = "NotAvailable"
+
+    logger.debug(
+        f"Removing unit/tech ({unit_id}/{tech_id}) from futuravailableunits to civs based in unit_line_disabled"
+    )
+    for civ_name, civ in game_state.ror_futuravailableunits.items():
+        if (
+            civ_name == "Gaia"
+            or civ_name == "FullTechCiv"
+            or unit_line_disabled[CIV_FUTURAVAILABLEUNITS_TO_DATA_NAME[civ_name]][unit_line_index] != 1
+        ):
+            continue
+
+        building = next(
+            (item for item in civ["Buildings"] if item["ID"] == building_id),
+            None,
+        )
+        if building is None:
+            continue
+
+        techs = building.get("Techs")
+        if techs is not None:
+            tech = next(
+                (item for item in techs if item["ID"] == tech_id),
+                None,
+            )
+            if tech is not None:
+                techs.remove(tech)
+
+        units = building["Units"]
+        if units is not None:
+            unit = next(
+                (item for item in units if item["ID"] == unit_id),
+                None,
+            )
+            if unit is not None:
+                units.remove(unit)
+
+
 def add_unit_from_aoe2(
     game_state: GameState,
     unit_line_disabled: dict,
@@ -172,8 +235,8 @@ def add_unit_from_aoe2(
     language_name_string: str,
     train_location_unit_id: int,
     train_location_button_id: int,
-    is_unit_upgrade: bool,
-    parent_is_unit_upgrade: bool,
+    node_type: TechTreeNodeType,
+    parent_node_type: TechTreeNodeType,
     parent_id: int | None,
     unit_line_index: int,
     tech_effect_commands: list[dict],
@@ -182,6 +245,7 @@ def add_unit_from_aoe2(
     tech_required_tech_count: int,
     tech_research_locations: list[ResearchLocation],
     resource_costs: tuple[ResourceCost, ResourceCost, ResourceCost] | None,
+    is_unit_upgrade=False,
     displayed_attack=None,
     attacks=None,
     displayed_melee_armour=None,
@@ -410,12 +474,12 @@ def add_unit_from_aoe2(
 
     logger.debug(f"Adding {new_unit_name} to tech tree view of all civs")
     for key, civ in game_state.ror_civ_tech_trees.items():
+        if node_type.name == "REGIONAL_UNIT" and unit_line_disabled[CIV_TECH_TREE_TO_DATA_NAME[key]][0] == 1:
+            continue
         tech_tree_block = {
             "Name": f"{new_unit_name}",
-            "Node Type": "UnitUpgrade" if is_unit_upgrade else "Unit",
-            "Link Node Type": (
-                "UnitUpgrade" if parent_is_unit_upgrade else "Unit" if not parent_is_unit_upgrade else "BuildingTech"
-            ),
+            "Node Type": node_type.value,
+            "Link Node Type": parent_node_type.value,
             "Draw Node Type": "UnitTech",
             "Use Type": "Unit",
             "Node Status": (
@@ -430,7 +494,7 @@ def add_unit_from_aoe2(
             "Node ID": new_unit_id,
             "Picture Index": new_unit.icon_id,
         }
-        if is_unit_upgrade:
+        if is_unit_upgrade or node_type.name == "UNIT_UPGRADE":
             tech_tree_block["Link ID"] = parent_id
             tech_tree_block["Trigger Tech ID"] = new_tech_id
         civ["civ_techs_units"].append(tech_tree_block)

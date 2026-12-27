@@ -12,7 +12,7 @@ from mods.helpers.files import (
     ROR_TEXTURES_INGAME_FOLDER_PATH,
     ROR_UNIT_GRAPHICS_FOLDER_PATH,
 )
-from mods import bowman_line, slinger_line, spearman_line
+from mods import bowman_line, javelineer_line, slinger_line, spearman_line
 
 logger = logging.getLogger(__name__)
 
@@ -62,8 +62,9 @@ def main():
 
     logger.info("Applying mods")
     bowman_line.mod(game_state)
-    spearman_line.mod(game_state)
     slinger_line.mod(game_state)
+    javelineer_line.mod(game_state)
+    spearman_line.mod(game_state)
 
     # TODO: mod unit_lines.json (what is it used for?)
     # TODO: tech tree preview (do only after having all units)

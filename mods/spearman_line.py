@@ -6,6 +6,7 @@ from genieutils.tech import ResearchLocation, ResearchResourceCost, Tech
 from genieutils.unit import TrainLocation
 
 from mods.classes.game_state import GameState
+from mods.classes.tech_tree_node_type import TechTreeNodeType
 from mods.helpers.ids_aoe2 import (
     ACHAEMENIDS_CIV_ID,
     TECH_ICON_ID_HALBERDIER_ANTIQUITY,
@@ -18,7 +19,9 @@ from mods.helpers.ids_ror import (
     AGE_ID_BRONZE,
     AGE_ID_IRON,
     AGE_ID_TOOL,
+    ATTRIBUTE_POPULATION,
     BUILDING_BARRACKS,
+    EFFECT_LOGISTICS,
     HOTKEY_GROUP_BARRACKS,
     LANGUAGE_DLL_NAME_TECH_ELITE_GUARDSMAN,
     LANGUAGE_DLL_NAME_TECH_GUARDSMAN,
@@ -30,6 +33,7 @@ from mods.helpers.ids_ror import (
     TECH_BRONZE_AGE,
     TECH_IRON_AGE,
     TECH_TOOL_AGE,
+    TYPE_ATTRIBUTE_MODIFIER_SET,
     TYPE_ENABLE_UNIT,
     TYPE_FOOD,
     TYPE_GOLD,
@@ -79,8 +83,8 @@ def add_spearman(game_state: GameState, unit_line_disabled: dict):
         language_name_string="Spearman",
         train_location_unit_id=BUILDING_BARRACKS,
         train_location_button_id=4,
-        is_unit_upgrade=False,
-        parent_is_unit_upgrade=False,
+        node_type=TechTreeNodeType.UNIT,
+        parent_node_type=TechTreeNodeType.BUILDING_TECH,
         parent_id=None,
         unit_line_index=0,
         tech_effect_commands=[{"type": TYPE_ENABLE_UNIT}],
@@ -105,6 +109,17 @@ def add_spearman(game_state: GameState, unit_line_disabled: dict):
         new_unit_or_tech_name="Spearman",
         required_age=AGE_ID_TOOL,
         train_location_unit_id=BUILDING_BARRACKS,
+    )
+
+    logger.debug("Making Logistics affect Spearman")
+    game_state.ror_data.effects[EFFECT_LOGISTICS].effect_commands.append(
+        EffectCommand(
+            type=TYPE_ATTRIBUTE_MODIFIER_SET,
+            a=game_state.new_units["Spearman"],
+            b=-1,
+            c=ATTRIBUTE_POPULATION,
+            d=-0.5,
+        )
     )
 
 
@@ -139,8 +154,8 @@ def add_guardsman(game_state: GameState, unit_line_disabled: dict):
         language_name_string="Guardsman",
         train_location_unit_id=BUILDING_BARRACKS,
         train_location_button_id=4,
-        is_unit_upgrade=True,
-        parent_is_unit_upgrade=False,
+        node_type=TechTreeNodeType.UNIT_UPGRADE,
+        parent_node_type=TechTreeNodeType.UNIT,
         parent_id=game_state.new_units["Spearman"],
         unit_line_index=1,
         tech_name="Guardsman",
@@ -178,6 +193,17 @@ def add_guardsman(game_state: GameState, unit_line_disabled: dict):
         is_tech=True,
     )
 
+    logger.debug("Making Logistics affect Guardsman")
+    game_state.ror_data.effects[EFFECT_LOGISTICS].effect_commands.append(
+        EffectCommand(
+            type=TYPE_ATTRIBUTE_MODIFIER_SET,
+            a=game_state.new_units["Guardsman"],
+            b=-1,
+            c=ATTRIBUTE_POPULATION,
+            d=-0.5,
+        )
+    )
+
 
 def add_elite_guardsman(game_state: GameState, unit_line_disabled: dict):
     logger.debug("Adding Elite Guardsman to all civs")
@@ -194,8 +220,8 @@ def add_elite_guardsman(game_state: GameState, unit_line_disabled: dict):
         language_name_string=r"Elite\nGuardsman",
         train_location_unit_id=BUILDING_BARRACKS,
         train_location_button_id=4,
-        is_unit_upgrade=True,
-        parent_is_unit_upgrade=True,
+        node_type=TechTreeNodeType.UNIT_UPGRADE,
+        parent_node_type=TechTreeNodeType.UNIT_UPGRADE,
         parent_id=game_state.new_units["Guardsman"],
         unit_line_index=2,
         tech_name="Elite Guardsman",
@@ -234,6 +260,17 @@ def add_elite_guardsman(game_state: GameState, unit_line_disabled: dict):
         required_age=AGE_ID_IRON,
         train_location_unit_id=BUILDING_BARRACKS,
         is_tech=True,
+    )
+
+    logger.debug("Making Logistics affect Elite Guardsman")
+    game_state.ror_data.effects[EFFECT_LOGISTICS].effect_commands.append(
+        EffectCommand(
+            type=TYPE_ATTRIBUTE_MODIFIER_SET,
+            a=game_state.new_units["Elite Guardsman"],
+            b=-1,
+            c=ATTRIBUTE_POPULATION,
+            d=-0.5,
+        )
     )
 
 
