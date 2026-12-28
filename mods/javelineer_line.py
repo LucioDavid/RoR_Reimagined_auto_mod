@@ -336,9 +336,6 @@ def mod(game_state: GameState):
         "Yamato": [1, 1],
     }
 
-    # TODO: ajustar os stats
-    # TODO: classe deve ser arqueiro, mas será que deve ser afetado por armadura de arqueiro? Talvez algo específico...
-    #      precisa ser afetado por Logistics e Alchemy. Precisa ser afetado por escudos (pierce) de infantaria, mas não armadura melee.
     logger.info("🆕 Adding Javelineer-line:")
     add_javelineer(game_state, unit_line_disabled=javelineer_line_disabled)
     add_elite_javelineer(game_state, unit_line_disabled=javelineer_line_disabled)
